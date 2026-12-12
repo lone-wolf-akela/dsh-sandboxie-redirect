@@ -3,6 +3,41 @@
 Notable changes per release. The format is loose; the version numbers are what
 the DSH compatibility gate reads.
 
+## 0.4.0 — 2026-12-12
+
+**DSH 0.3.0-rc.1 refused the plugin as incompatible**
+
+- The gate rejected `@lone-wolf-akela/dsh-sandboxie-redirect@0.3.7` on DSH
+  `0.3.0-rc.1`: `incompatible-version`, requirements
+  `{"@deepseek-ai/dsh-client-ui-conversation":"^0.2.0-rc.2",
+  "@deepseek-ai/dsh-sandbox-local":"^0.2.0-rc.2",
+  "@deepseek-ai/dsh-tools":"^0.2.0-rc.2"}`. A prerelease range pins the whole
+  version tuple, so `^0.2.0-rc.2` cannot admit `0.3.0-rc.1`; the profile then
+  skipped the whole bundle, and the copy-on-write preset disappeared.
+- The package now declares `engines.dsh: "^0.3.0-rc.1"`. Since DSH
+  `0.2.1-alpha.3` an own `engines.dsh` range decides the gate ALONE and the
+  `@deepseek-ai/dsh*` peer ranges are ignored, so the requirement lives in one
+  place and no peer can silently re-tighten it. `peerDependencies` still name
+  the versions actually built against (`@deepseek-ai/cordis ^4.2.0`, the three
+  `@deepseek-ai/dsh-* ^0.3.0-rc.1`) because they document the API contract.
+- The model-facing note takes the session from the assembly context's
+  `session` field first and falls back to `agent.session`. DSH 0.3's
+  `assembleContextFor()` supplies both; reading either keeps the note present
+  instead of silently empty on a context shape that omits one.
+- Verified against DSH `0.3.0-rc.1` in a throwaway profile: the gate accepts
+  the package, the boot log carries no skip/disable warning, and
+  `provider.log` reports `provider constructed (runnerCommand=unset)` plus the
+  host-half projection, the note and `sandbox_clear` wired. The surfaces the
+  plugin uses were re-checked against the 0.3.0 sources: `sandbox.confine()`
+  still takes `(argv, policy, signal)` and returns the `ConfinedArgv` object
+  (`{ argv, enforcement, denialSignatures, runnerFailureRules }`) the redirect
+  wrap already produced, `sessionProjections.register()` still installs
+  synchronously (it now also resolves to a handle), `systemPrompt.context()`
+  keeps `getContextOrder("SANDBOX_POLICY")`, `ctx.tools.register(defineTool(…))`
+  is unchanged, and the browser half keeps the
+  `window.__ModuleLoader__.load({ id, factory })` +
+  `ctx.slots.inject/register` + `useProjection` contract.
+
 ## 0.3.7 — 2026-11-17
 
 **A delegated subagent of a copy-on-write session could not run any tool**

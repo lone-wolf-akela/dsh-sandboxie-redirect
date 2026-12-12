@@ -79,7 +79,8 @@ that was observed and diagnosed. The ones that bite most often:
 - Update `CHANGELOG.md` for user-visible changes and `AGENTS.md` when you learn
   something a future maintainer would otherwise rediscover the hard way.
 - Keep the version bump for a release commit; the DSH compatibility gate reads
-  `peerDependencies`, so a DSH upgrade usually needs one.
+  `engines.dsh` when it is present (and only then `peerDependencies`), so a DSH
+  upgrade usually needs one.
 - Plain ESM, no build step, no runtime dependencies. Please keep it that way: it
   is why installing this plugin needs no build permission from pnpm.
 

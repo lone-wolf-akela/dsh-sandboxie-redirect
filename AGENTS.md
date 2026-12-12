@@ -40,7 +40,7 @@
 - **手工通道**（`~/.dsh/plugins/…` + 绝对路径行）仍被 `test/validate-patch.mjs` 支持（它从 path 行反推包目录，所以两种形态都能校验），但不再是公开安装路径；旧的 `cordis.patch.yml.new` 模板已删除。
 - 层顺序：bundle 层（按 `dsh.profile.bundles` 顺序）→ profile 自己的 `cordis.patch.yml` → `$DSH_HOME/cordis.patch.yml` → `--patch`。越靠后越优先；patch **整行替换** `config`，不深合并——所以任何要"改一行里的一部分"的补丁都必须把整行交出来，本包因此用 `!!js` 交出算好的整份预设目录（见下条）。
 - **`permission.config.presets` 是算出来的，不是字面量**：`!!js` 表达式读 `ctx.loader.entries()` 里已合成的 `permission` 行再合并。整行替换语义下，字面量会把上游或其它 bundle 新增的预设静默删掉。表达式读不到就回退到字面量的 stock 三个——失败方向永远是"旧行为"，绝不会是"预设目录少了自带预设"。`test/validate-patch.mjs` 会**真的执行**这段表达式（stub ctx），并断言"另一层新增的预设被保留、`copy-on-write` 紧随 workspace-write、其余条目未被改动"。
-- **`peerDependencies` 按宿主内置版本写**：本机实测宿主为 `@deepseek-ai/dsh-* 0.2.0-rc.2`、`@deepseek-ai/cordis 4.0.4`（而 npm 上 profile 装到的是 `0.1.1-rc.2`）。官方建议把这些包同时写进 `devDependencies`，这里**故意不写**：宿主版本没发布在 npm 上，装不进开发树；而且本插件的测试刻意不依赖 harness 包（host 半边靠改写 import 加载），所以 devDependencies 只有 `js-yaml`。预发布 semver 的元组极敏感——宿主换到 `0.2.1-rc.x` 这类新元组时 `^0.2.0-rc.2` 不再匹配，用户会看到 incompatible 警告与 `dsh plugin allow-version` 豁免提示，所以每次跟随 DSH 版本都要重新实测闸门判定。
+- **兼容闸门由 `engines.dsh` 决定，不是 `peerDependencies`**：DSH 自 `0.2.1-alpha.3` 起，只要有 `engines.dsh` 就**只看它**、忽略全部 `@deepseek-ai/dsh*` peer 范围（`dsh-app-boot` 的 `evaluatePluginCompatibility()`，用 `semver.satisfies(..., { includePrerelease: true })`）。所以本包把宿主要求写在 `engines.dsh`（当前 `^0.3.0-rc.1`，对应实测宿主 `@deepseek-ai/dsh-* 0.3.0-rc.1`、`@deepseek-ai/cordis 4.2.0`），`peerDependencies` 只用来记录"按哪套 API 写的"。预发布 semver 的元组极敏感：`^0.2.0-rc.2` 永不匹配 `0.3.0-rc.1`，用户会看到 `incompatible-version` 与 `dsh plugin allow-version` 豁免提示，profile 会**整包跳过** bundle（预设直接消失）。跟随 DSH 版本时改 `engines.dsh` 的下界（照抄运行版本，含预发布后缀），**每次都要用临时 profile 实测闸门**（见发布清单第 6 条）。官方建议把这些包同时写进 `devDependencies`，这里**故意不写**：宿主版本没发布在 npm 上，装不进开发树；而且本插件的测试刻意不依赖 harness 包（host 半边靠改写 import 加载），所以 devDependencies 只有 `js-yaml`。
 
 ## 硬规则（违反会静默失败或造成破坏）
 
@@ -129,6 +129,16 @@ node test\validate-patch.mjs <某个 patch.yml>   # 也可校验 profile 补丁 
 3. 提交并推送，打**签名标签** `git tag -s vX.Y.Z`（本机 `commit.gpgsign=true`，历史是签名的）。
 4. `npm publish`：包名带 scope，`publishConfig.access=public` 已在包里；开了 2FA 会要一次性验证码。
 5. **pnpm 11 的 `minimumReleaseAge` 会拦住发布不足 24 小时的新版本**：实测 `dsh plugin add` 会自动往 profile 的 `pnpm-workspace.yaml` 写一条 `minimumReleaseAgeExclude` 才放行；用户直接 `pnpm add` 需自行放行。
-6. `peerDependencies` 跟着宿主版本走：宿主换到新元组（如 `0.2.1-rc.x`）时 `^0.2.0-rc.2` 不再匹配，用户会看到 incompatible 警告并需要 `dsh plugin allow-version` 开豁免——**每次跟随 DSH 版本都要用临时 profile 重测闸门**。
+6. `engines.dsh` 跟着宿主版本走：宿主换到新元组（如 `0.3.1-rc.x`）时旧范围不再匹配，用户会看到 `incompatible-version` 并需要 `dsh plugin allow-version` 开豁免——**每次跟随 DSH 版本都要用临时 profile 重测闸门**。命令（宿主既是 Electron 又是 Node，用 `ELECTRON_RUN_AS_NODE` 走它自带的 asar 支持，不要复制包目录）：
+
+   ```powershell
+   $exe = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe"
+   $bin = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh\lib\bin.js"
+   $env:ELECTRON_RUN_AS_NODE = "1"
+   & $exe $bin plugin --profile compat-probe add ./     # 拒绝会在这里打印 requirements
+   & $exe $bin --profile compat-probe                  # 启动后看 $DSH_HOME/state/dsh-sandboxie-redirect/provider.log
+   ```
+
+   安装被接受后还要看 boot：`provider.log` 应有 `provider constructed`、`wired host half`、`wired note`、`wired tool`；缺哪条就说明那半边在求值时失败了。
 7. 发布后核对三件事：`npm view <pkg> version dist-tags.latest`；**用一个临时 profile 走 `dsh plugin add <pkg>@<version>`**（按包名解析，而不是 link/tarball）；以及 `npm view <pkg>@<version> gitHead` 是否等于推送的 commit——它证明发布产物与仓库同源。
 8. **新包的 packument 有边缘传播滞后**：刚发布的一两分钟内 `npm view <pkg>` / `dsh plugin add <pkg>` 可能 404，而版本端点、`dist-tags` 与 tarball 已经 200。等一两分钟重试即可，别急着判定发布失败。

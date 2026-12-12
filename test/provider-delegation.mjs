@@ -160,7 +160,11 @@ function noteFor(sessions, states, target) {
   };
   applyNote(ctx);
   assert.equal(typeof render, "function", "note.mjs must contribute a systemPrompt context");
-  return render({ agent: { session: target } });
+  const viaAgent = render({ agent: { session: target } });
+  // DSH 0.3's `assembleContextFor` supplies `session` beside `agent`; a context
+  // shape carrying only `session` must reach the same note.
+  assert.equal(render({ session: target }), viaAgent, "the note must resolve the session from either context shape");
+  return viaAgent;
 }
 
 const root = session("root");
