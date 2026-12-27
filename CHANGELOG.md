@@ -3,6 +3,50 @@
 Notable changes per release. The format is loose; the version numbers are what
 the DSH compatibility gate reads.
 
+## 0.4.1 — 2026-12-27
+
+**DSH 0.4.0-rc.1 refused the plugin as incompatible**
+
+- DSH `0.4.0-rc.1` refused `@lone-wolf-akela/dsh-sandboxie-redirect@0.4.0` with
+  `incompatible-version`, requirements `{"engines.dsh":"^0.3.0-rc.1"}`. A
+  prerelease range pins the whole version tuple, so `^0.3.0-rc.1` can never
+  admit `0.4.0-rc.1`; the profile then skipped the whole bundle and the
+  copy-on-write preset disappeared. The package now declares
+  `engines.dsh: "^0.4.0-rc.1"`, and the `peerDependencies` that document the
+  API contract move to `@deepseek-ai/cordis ^4.3.0` and the three
+  `@deepseek-ai/dsh-* ^0.4.0-rc.1`. No version exemption is needed.
+- Re-checked the surfaces this plugin uses against the installed
+  `0.4.0-rc.1` sources: `sandbox.confine(argv, policy, signal)` and the
+  `ConfinedArgv` shape (`{ argv, enforcement, denialSignatures,
+  runnerFailureRules }`) are unchanged; `sessionProjections.register()` still
+  accepts the host-half definition (`key`, `stateVersion`, `stateSchema`,
+  `init`, `apply`, `wire: { viewSchema, view }`); `systemPrompt.context()` plus
+  `getContextOrder("SANDBOX_POLICY")` are unchanged; `sessions.list()` still
+  exists; `ctx.tools.register(defineTool(…))` still routes a host-side
+  registration into every agent preset's root; `captureDelegatedPolicyOverrides`
+  still keeps only `auto`/`danger-full-access`, so subagent inheritance still
+  applies. The browser half's `window.__ModuleLoader__.load({ id, factory })`,
+  `ctx.slots.inject/register`, `useProjection`, the
+  `conversation.session.header.actions` slot and the PermissionSelect menu
+  markup (`role="menu"`, `role="menuitem"`, label span, leading icon span)
+  are unchanged; `copy-on-write` still gets no glyph from the closed
+  `permissionGlyphs` map, so the label-span shim still applies.
+- DSH 0.4 composes all patch layers into ONE inserted row list before any
+  `!!js` expression runs (`prepareProfilePatches`), so by evaluation time the
+  `permission` row is already this plugin's own row and its earlier layers'
+  config is gone. The `presets` merge therefore falls back to the literal
+  stock three (identical to what 0.4's base composes), and the row must NOT
+  set `permission.config.defaultPreset`: the shipped 0.4 bundles set none,
+  and a value read from `ctx.loader.entries()` here is this row's own
+  unevaluated `!!js` node, which the 0.4 schema rejects (`expected string but
+  got [object Object]`). 0.4 infers the default from the composed sandbox and
+  approval policies (workspace-write), and `copy-on-write` still sits after
+  `workspace-write`, so fresh sessions keep defaulting to workspace-write.
+- Note: DSH 0.4 still ships `read-only` in its base `permission` row even
+  though the `dsh-permission-presets` schema default drops it, so the
+  fallback literal three presets remain aligned with what a 0.4 profile
+  composes.
+
 ## 0.4.0 — 2026-12-12
 
 **DSH 0.3.0-rc.1 refused the plugin as incompatible**

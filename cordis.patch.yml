@@ -22,6 +22,15 @@
 #     read. The failure mode is the old behaviour — never a preset directory
 #     that is missing the shipped presets.
 #
+#     DSH 0.4 changed WHEN that composition is readable: `prepareProfilePatches`
+#     folds every layer into one inserted row list BEFORE any `!!js` runs, so
+#     at evaluation time `ctx.loader.entries()` holds this plugin's own row
+#     (with its unevaluated expressions), not the earlier layers' config. The
+#     expression therefore takes the literal fallback on 0.4, which equals the
+#     three presets 0.4's base composes. Do NOT add `defaultPreset` here: 0.4
+#     rejects an object-valued volatile field, and 0.4 infers the default from
+#     the order below (`workspace-write` comes before `copy-on-write`).
+#
 # The plugin's own README documents what the preset does; the reasoning behind
 # this file's shape lives in AGENTS.md.
 

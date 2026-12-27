@@ -229,6 +229,18 @@ if (permission) {
       "…and leave the earlier layers' entries untouched"
     );
   }
+
+  // DSH 0.4 composes every layer into one inserted row list before `!!js`
+  // runs, so at evaluation time the `permission` row is this plugin's own
+  // row and `ctx.loader.entries()` cannot see an earlier layer's config.
+  // Setting `defaultPreset` here would hand 0.4's schema a `{ __jsExpr }`
+  // object (observed at boot: `expected string but got [object Object]`).
+  // Leaving it out lets 0.4 infer the default (workspace-write, because
+  // `copy-on-write` is ordered after `workspace-write`).
+  need(
+    permission.config?.defaultPreset === undefined,
+    "the permission row must NOT set `defaultPreset` (DSH 0.4 rejects an object-valued volatile field; the default is inferred from preset order)"
+  );
 }
 
 // --- ONE loader entry per plugin package, and the package must be reachable ---

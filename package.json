@@ -1,6 +1,6 @@
 {
   "name": "@lone-wolf-akela/dsh-sandboxie-redirect",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "DSH bundle adding a copy-on-write permission preset: shell commands run inside a per-workspace Sandboxie box, so writes outside the workspace land in the box's copy while the real disk is untouched.",
   "icon": "icon.svg",
   "type": "module",
@@ -22,7 +22,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-rc.1"
   },
   "main": "lib/provider.mjs",
   "exports": {
@@ -91,10 +91,10 @@
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0",
-    "@deepseek-ai/dsh-client-ui-conversation": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-sandbox-local": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-tools": "^0.3.0-rc.1"
+    "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/dsh-client-ui-conversation": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-sandbox-local": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-tools": "^0.4.0-rc.1"
   },
   "devDependencies": {
     "js-yaml": "^4.1.0"
